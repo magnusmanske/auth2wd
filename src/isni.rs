@@ -131,6 +131,7 @@ impl ISNI {
 
         if let Some(captures) = RE_GND.captures(&self.html)
             && let Some(id) = captures.get(1)
+            && let Ok(id) = id.as_str().parse::<gnd::GndId>()
         {
             let extid = ExternalId::new(P_GND, id.as_str());
             ret.add_claim(self.new_statement_string(extid.property(), extid.id()));

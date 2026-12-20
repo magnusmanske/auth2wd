@@ -42,10 +42,10 @@ where
 #[serial]
 async fn test_gnd_new_with_mock() {
     let server = MockServer::start().await;
-    let fixture = include_str!("../test_data/fixtures/gnd_132539691.rdf");
+    let fixture = include_str!("../test_data/fixtures/gnd_132539691.ttl");
 
     Mock::given(method("GET"))
-        .and(path("/gnd/132539691/about/lds.rdf"))
+        .and(path("/gnd/132539691/about/lds.ttl"))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture))
         .mount(&server)
         .await;
@@ -63,11 +63,11 @@ async fn test_gnd_new_with_mock() {
 #[serial]
 async fn test_gnd_run_with_mock() {
     let server = MockServer::start().await;
-    let fixture = include_str!("../test_data/fixtures/gnd_132539691.rdf");
+    let fixture = include_str!("../test_data/fixtures/gnd_132539691.ttl");
 
-    // GND::new fetches the RDF; try_viaf inside run() posts to VIAF — stub that too
+    // GND::new fetches the Turtle; try_viaf inside run() posts to VIAF — stub that too
     Mock::given(method("GET"))
-        .and(path("/gnd/132539691/about/lds.rdf"))
+        .and(path("/gnd/132539691/about/lds.ttl"))
         .respond_with(ResponseTemplate::new(200).set_body_string(fixture))
         .mount(&server)
         .await;

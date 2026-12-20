@@ -449,6 +449,18 @@ pub trait ExternalImporter: Send + Sync {
         self.new_statement(property, statements::time_snak(property_id(property), date))
     }
 
+    fn new_statement_coordinate(
+        &self,
+        property: usize,
+        latitude: f64,
+        longitude: f64,
+    ) -> Statement {
+        self.new_statement(
+            property,
+            statements::coordinate_snak(property_id(property), latitude, longitude, None),
+        )
+    }
+
     async fn add_same_as(&self, ret: &mut MetaItem) -> Result<()> {
         for iri in SAME_AS_IRIS {
             for url in self.triples_iris(iri)? {

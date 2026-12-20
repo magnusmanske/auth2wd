@@ -13,8 +13,14 @@ pub const P_PLACE_OF_BIRTH: usize = 19;
 // Place of death
 pub const P_PLACE_OF_DEATH: usize = 20;
 
+// Spouse
+pub const P_SPOUSE: usize = 26;
+
 // Child
 pub const P_CHILD: usize = 40;
+
+// Author
+pub const P_AUTHOR: usize = 50;
 
 // Taxon rank
 pub const P_TAXON_RANK: usize = 105;
@@ -115,6 +121,15 @@ pub const P_NIKKAJI: usize = 2085;
 // Field of work
 pub const P_FIELD_OF_WORK: usize = 101;
 
+// Follows
+pub const P_FOLLOWS: usize = 155;
+
+// Followed by
+pub const P_FOLLOWED_BY: usize = 156;
+
+// Headquarters location
+pub const P_HEADQUARTERS_LOCATION: usize = 159;
+
 // Languages spoken, written or signed
 pub const P_LANGUAGES: usize = 1412;
 
@@ -135,6 +150,42 @@ pub const P_WORLDCAT: usize = 10832;
 
 // Located in the administrative territorial entity
 pub const P_LOCATED_IN: usize = 131;
+
+// Location
+pub const P_LOCATION: usize = 276;
+
+// Member of
+pub const P_MEMBER_OF: usize = 463;
+
+// Inception
+pub const P_INCEPTION: usize = 571;
+
+// Dissolved, abolished or demolished date
+pub const P_DISSOLVED: usize = 576;
+
+// Publication date
+pub const P_PUBLICATION_DATE: usize = 577;
+
+// Start time
+pub const P_START_TIME: usize = 580;
+
+// End time
+pub const P_END_TIME: usize = 582;
+
+// Coordinate location
+pub const P_COORDINATE_LOCATION: usize = 625;
+
+// Organizer
+pub const P_ORGANIZER: usize = 664;
+
+// Participant
+pub const P_PARTICIPANT: usize = 710;
+
+// Affiliation
+pub const P_AFFILIATION: usize = 1416;
+
+// Short name
+pub const P_SHORT_NAME: usize = 1813;
 
 // NDL (National Diet Library) ID
 pub const P_NDL: usize = 349;
