@@ -17,6 +17,7 @@ const WIKIDATA_USER_AGENT: &str = wikimisc::user_agent!("https://github.com/magn
 
 const WIKIDATA_API_URL: &str = "https://www.wikidata.org/w/api.php";
 
+const DNB_BASE_URL: &str = "https://d-nb.info";
 const MIN_HOST_INTERVAL: Duration = Duration::from_millis(200);
 /// With 3 retries the backoff waits 1 s, 2 s and 4 s.
 const MAX_RETRIES: u32 = 3;
@@ -32,6 +33,12 @@ static HOST_NEXT_SLOT: LazyLock<Mutex<HashMap<String, Instant>>> =
 
 /// Shared between calls, so that its HTTP client (and connection pool) is too.
 static WIKIDATA: LazyLock<Wikidata> = LazyLock::new(|| Wikidata::new(WIKIDATA_USER_AGENT));
+
+/// The `gnd` client is cached per rewritten base URL so that clones share its
+/// connection pool and host pacing while tests can redirect it to different
+/// mock servers.
+static GND_CLIENT: LazyLock<Mutex<Option<(String, gnd::Client)>>> =
+    LazyLock::new(|| Mutex::new(None));
 
 #[derive(Copy, Clone, Debug)]
 pub struct Utility {}
@@ -52,6 +59,32 @@ impl Utility {
             wikidata.set_api_url(&api_url);
         }
         wikidata
+    }
+
+    /// The shared `gnd` client for direct DNB Turtle access, pointed at a test
+    /// server if one is registered in [`crate::url_override`].
+    pub fn gnd_client() -> Result<gnd::Client> {
+        let base_url = maybe_rewrite(DNB_BASE_URL);
+        let mut cached = GND_CLIENT
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((url, client)) = cached.as_ref()
+            && *url == base_url
+        {
+            return Ok(client.clone());
+        }
+
+        let client = gnd::Client::builder()
+            .backend(gnd::Backend::Dnb)
+            .base_url(gnd::Backend::Dnb, &base_url)
+            .user_agent(HTTP_USER_AGENT)
+            .max_retries(MAX_RETRIES)
+            .retry_delay(Duration::from_secs(1))
+            .max_retry_delay(MAX_RETRY_AFTER)
+            .min_request_interval(MIN_HOST_INTERVAL)
+            .build()?;
+        *cached = Some((base_url, client.clone()));
+        Ok(client)
     }
 
     /// GETs `url` and returns the body. Rate limiting, server errors and

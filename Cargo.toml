@@ -43,6 +43,7 @@ tracing = "0.1"
 tower-http = { version = "0.7", features = ["full"] }
 anyhow = "1"
 futures = "0.3"
+gnd = { path = "../gnd", features = ["dnb"] }
 
 [dev-dependencies]
 async-once-cell = "0.5"
