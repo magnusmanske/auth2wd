@@ -1,6 +1,7 @@
 //! auth2wd's additions to [`wikimisc::external_id::ExternalId`]: cached
 //! Wikidata lookups, ID validity checks and the URLs not to take IDs from.
 
+use crate::properties::P_GND;
 use crate::utility::Utility;
 use anyhow::Result;
 use async_trait::async_trait;
@@ -86,13 +87,15 @@ impl ExternalIdExt for ExternalId {
         }
         let mut ret = true;
         let mut was_checked = false;
-        if self.property() == 227 {
-            // GND
+        if self.property() == P_GND {
             was_checked = true;
-            let url = format!("https://d-nb.info/gnd/{}/about/lds.rdf", self.id());
-            let text = Utility::get_url(&url).await?;
-            let check = format!("rdf:about=\"https://d-nb.info/gnd/{}\">", self.id());
-            ret = text.contains(&check);
+            ret = match self.id().parse::<gnd::GndId>() {
+                Ok(id) => matches!(
+                    Utility::gnd_client()?.resolve(&id).await?,
+                    gnd::IdStatus::Current
+                ),
+                Err(_) => false,
+            };
         }
         if was_checked {
             // No need to store the result if no check was run
@@ -190,6 +193,60 @@ mod tests {
 
         url_override::unregister("https://www.wikidata.org");
         clear_wikidata_search_cache().await;
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn test_check_if_valid_gnd_uses_dnb_resolution() {
+        let server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path("/gnd/123456789/about/lds.ttl"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(""))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/gnd/223456789/about/lds.ttl"))
+            .respond_with(
+                ResponseTemplate::new(301)
+                    .insert_header("Location", "/gnd/987654321/about/lds.ttl"),
+            )
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/gnd/323456789/about/lds.ttl"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+
+        url_override::register("https://d-nb.info", server.uri());
+
+        assert!(
+            ExternalId::new(P_GND, "123456789")
+                .check_if_valid()
+                .await
+                .unwrap()
+        );
+        assert!(
+            !ExternalId::new(P_GND, "223456789")
+                .check_if_valid()
+                .await
+                .unwrap()
+        );
+        assert!(
+            !ExternalId::new(P_GND, "323456789")
+                .check_if_valid()
+                .await
+                .unwrap()
+        );
+        assert!(
+            !ExternalId::new(P_GND, "not a valid id")
+                .check_if_valid()
+                .await
+                .unwrap()
+        );
+
+        url_override::unregister("https://d-nb.info");
     }
 
     /// Once a query has been resolved, repeating it does not hit the network.
